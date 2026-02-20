@@ -80,7 +80,7 @@ hr{border:none;border-top:1px solid var(--border);margin:20px 0;}
 .chip.active{background:var(--surface2);}
 .chip.active.all{border-color:var(--accent);color:var(--accent);}
 .chip.active.feria{border-color:#e8c547;color:#e8c547;}
-.chip.active.otlet{border-color:#5b8dee;color:#5b8dee;}
+.chip.active.Outlet{border-color:#5b8dee;color:#5b8dee;}
 .chip.active.linea{border-color:#4caf7d;color:#4caf7d;}
 
 /* BOOK CARDS */
@@ -92,7 +92,7 @@ hr{border:none;border-top:1px solid var(--border);margin:20px 0;}
 .book-meta{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .cat-pill{font-size:10px;padding:3px 8px;border-radius:20px;background:var(--surface2);border:1px solid var(--border);color:var(--text2);flex-shrink:0;text-align:center;line-height:1.5;}
 .cat-pill.Feria{border-color:rgba(232,197,71,.3);color:#e8c547;background:rgba(232,197,71,.08);}
-.cat-pill.Otlet{border-color:rgba(91,141,238,.3);color:#5b8dee;background:rgba(91,141,238,.08);}
+.cat-pill.Outlet{border-color:rgba(91,141,238,.3);color:#5b8dee;background:rgba(91,141,238,.08);}
 .cat-pill.Linea{border-color:rgba(76,175,125,.3);color:#4caf7d;background:rgba(76,175,125,.08);}
 
 /* STATS */
@@ -198,7 +198,7 @@ hr{border:none;border-top:1px solid var(--border);margin:20px 0;}
       <div class="filter-row">
         <div class="chip active all" onclick="setFilter('all',this)">Todos</div>
         <div class="chip" onclick="setFilter('Feria',this)">Feria</div>
-        <div class="chip" onclick="setFilter('Otlet',this)">Otlet</div>
+        <div class="chip" onclick="setFilter('Outlet',this)">Outlet</div>
         <div class="chip" onclick="setFilter('Linea',this)">Línea</div>
       </div>
       <div id="bookList"><div class="empty-state"><div style="font-size:36px;margin-bottom:10px;">⏳</div>Cargando inventario...</div></div>
@@ -243,7 +243,7 @@ hr{border:none;border-top:1px solid var(--border);margin:20px 0;}
       <div><label class="lbl">Categoría *</label>
         <select class="sel" id="nb_master" onchange="updateSubcats()">
           <option value="">Seleccionar...</option>
-          <option>Feria</option><option>Otlet</option><option>Linea</option>
+          <option>Feria</option><option>Outlet</option><option>Linea</option>
         </select>
       </div>
       <div><label class="lbl">Subcategoría</label>
@@ -289,7 +289,7 @@ hr{border:none;border-top:1px solid var(--border);margin:20px 0;}
       <input class="inp" id="newCatName" placeholder="Nueva subcategoría" style="margin-bottom:0"/>
       <select class="sel" id="newCatMaster" style="margin-bottom:0">
         <option value="Todas">Todas</option>
-        <option>Feria</option><option>Otlet</option><option>Linea</option>
+        <option>Feria</option><option>Outlet</option><option>Linea</option>
       </select>
     </div>
     <button class="btn-primary" onclick="addCustomCat()">Agregar</button>
@@ -747,7 +747,7 @@ function renderStats() {
   const totalT = books.length;
   const totalC = books.reduce((s,b)=>s+(b.qty||0),0);
   const subcats = {};
-  const masters = {Feria:{t:0,c:0},Otlet:{t:0,c:0},Linea:{t:0,c:0}};
+  const masters = {Feria:{t:0,c:0},Outlet:{t:0,c:0},Linea:{t:0,c:0}};
   books.forEach(b => {
     if (masters[b.category]) { masters[b.category].t++; masters[b.category].c+=(b.qty||0); }
     if (b.subcat) subcats[b.subcat] = (subcats[b.subcat]||0)+1;
@@ -757,8 +757,8 @@ function renderStats() {
     ['Títulos',totalT],['Ejemplares',totalC],['Subcats',Object.keys(subcats).length]
   ].map(([l,v]) => `<div class="stat-card"><div class="stat-num">${v}</div><div class="stat-lbl">${l}</div></div>`).join('');
 
-  const masterColors = {Feria:'#e8c547',Otlet:'#5b8dee',Linea:'#4caf7d'};
-  document.getElementById('masterStats').innerHTML = ['Feria','Otlet','Linea'].map(m =>
+  const masterColors = {Feria:'#e8c547',Outlet:'#5b8dee',Linea:'#4caf7d'};
+  document.getElementById('masterStats').innerHTML = ['Feria','Outlet','Linea'].map(m =>
     `<div class="book-card" style="cursor:default">
       <div class="book-qty" style="color:${masterColors[m]}">${masters[m].t}</div>
       <div class="book-info"><div class="book-title">${m}</div><div class="book-meta">${masters[m].c} ejemplares</div></div>
