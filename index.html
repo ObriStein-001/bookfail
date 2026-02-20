@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Inventario BookFail</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0f0e0c; --surface:#1a1916; --surface2:#242220; --border:#2e2c28;
+  --accent:#e8c547; --accent2:#c8a832; --text:#f0ede6; --text2:#9a9488; --text3:#5a574f;
+  --green:#4caf7d; --red:#e05c5c; --blue:#5b8dee;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:'IBM Plex Sans',sans-serif;min-height:100vh;font-size:15px;}
+input,select,textarea,button{font-family:inherit;}
+
+/* SETUP */
+#setupScreen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;}
+.setup-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:32px 28px;max-width:520px;width:100%;}
+.setup-logo{font-family:'Playfair Display',serif;font-size:28px;color:var(--accent);margin-bottom:4px;}
+.setup-sub{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text3);letter-spacing:2px;margin-bottom:24px;}
+.step{display:flex;gap:14px;margin-bottom:16px;align-items:flex-start;}
+.step-n{background:var(--accent);color:#0f0e0c;font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:700;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:2px;}
+.step-t{font-size:13px;color:var(--text2);line-height:1.6;}
+.step-t strong{color:var(--text);}
+.step-t a{color:var(--accent);text-decoration:none;}
+hr{border:none;border-top:1px solid var(--border);margin:20px 0;}
+.lbl{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text2);letter-spacing:1.5px;text-transform:uppercase;display:block;margin-bottom:6px;}
+.inp{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:11px 14px;color:var(--text);font-size:14px;outline:none;transition:border-color .2s;margin-bottom:12px;}
+.inp:focus{border-color:var(--accent);}
+.sel{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:11px 14px;color:var(--text);font-size:14px;outline:none;margin-bottom:12px;}
+.sel option{background:var(--surface);}
+.btn-primary{width:100%;background:var(--accent);color:#0f0e0c;border:none;border-radius:8px;padding:14px;font-weight:600;font-size:15px;cursor:pointer;transition:background .2s;}
+.btn-primary:hover{background:var(--accent2);}
+.btn-primary:disabled{opacity:.6;cursor:not-allowed;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+
+/* HEADER */
+#appScreen{display:none;}
+.header{background:var(--surface);border-bottom:1px solid var(--border);padding:14px 20px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;}
+.header-title{font-family:'Playfair Display',serif;font-size:20px;color:var(--accent);}
+.user-badge{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text2);background:var(--surface2);padding:4px 10px;border-radius:20px;border:1px solid var(--border);}
+.sync-dot{width:8px;height:8px;border-radius:50%;background:var(--text3);flex-shrink:0;transition:background .3s;}
+.sync-dot.ok{background:var(--green);box-shadow:0 0 6px var(--green);}
+.sync-dot.syncing{background:var(--accent);}
+.sync-dot.error{background:var(--red);}
+
+/* CONTAINER */
+.container{max-width:600px;margin:0 auto;padding:18px 16px;}
+.info-bar{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px 14px;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--text2);}
+
+/* FEEDBACK */
+.feedback{padding:10px 14px;border-radius:8px;font-size:13px;font-weight:500;margin-bottom:12px;display:none;}
+.feedback.show{display:block;}
+.feedback.success{background:rgba(76,175,125,.15);border:1px solid rgba(76,175,125,.3);color:var(--green);}
+.feedback.new{background:rgba(91,141,238,.15);border:1px solid rgba(91,141,238,.3);color:var(--blue);}
+.feedback.error{background:rgba(224,92,92,.15);border:1px solid rgba(224,92,92,.3);color:var(--red);}
+
+/* SCAN */
+.scan-box{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px;margin-bottom:18px;}
+.scan-lbl{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--accent);letter-spacing:2px;text-transform:uppercase;margin-bottom:10px;}
+.isbn-row{display:flex;gap:8px;}
+.isbn-inp{flex:1;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:13px 16px;color:var(--text);font-family:'IBM Plex Mono',monospace;font-size:17px;letter-spacing:2px;outline:none;transition:border-color .2s;min-width:0;}
+.isbn-inp:focus{border-color:var(--accent);}
+.isbn-inp::placeholder{color:var(--text3);font-size:13px;letter-spacing:0;}
+.btn-scan{background:var(--accent);color:#0f0e0c;border:none;border-radius:8px;padding:13px 18px;font-weight:600;font-size:14px;cursor:pointer;transition:background .2s;white-space:nowrap;}
+.btn-scan:hover{background:var(--accent2);}
+
+/* TABS */
+.tabs{display:flex;gap:4px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:4px;margin-bottom:16px;}
+.tab{flex:1;padding:8px 4px;text-align:center;font-size:12px;font-weight:500;border-radius:7px;cursor:pointer;color:var(--text2);transition:all .2s;border:none;background:none;}
+.tab.active{background:var(--surface2);color:var(--accent);}
+
+/* SEARCH + FILTERS */
+.search-inp{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:11px 16px;color:var(--text);font-size:14px;outline:none;margin-bottom:10px;transition:border-color .2s;}
+.search-inp:focus{border-color:var(--accent);}
+.filter-row{display:flex;gap:6px;margin-bottom:14px;overflow-x:auto;padding-bottom:4px;}
+.chip{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:5px 12px;font-size:12px;color:var(--text2);cursor:pointer;white-space:nowrap;transition:all .2s;flex-shrink:0;}
+.chip.active{background:var(--surface2);}
+.chip.active.all{border-color:var(--accent);color:var(--accent);}
+.chip.active.feria{border-color:#e8c547;color:#e8c547;}
+.chip.active.otlet{border-color:#5b8dee;color:#5b8dee;}
+.chip.active.linea{border-color:#4caf7d;color:#4caf7d;}
+
+/* BOOK CARDS */
+.book-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:13px 16px;display:flex;align-items:center;gap:12px;transition:border-color .2s;cursor:pointer;margin-bottom:8px;}
+.book-card:hover{border-color:var(--text3);}
+.book-qty{background:var(--surface2);border:1px solid var(--border);border-radius:8px;width:42px;height:42px;display:flex;align-items:center;justify-content:center;font-family:'IBM Plex Mono',monospace;font-size:17px;font-weight:600;color:var(--accent);flex-shrink:0;}
+.book-info{flex:1;min-width:0;}
+.book-title{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:3px;}
+.book-meta{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.cat-pill{font-size:10px;padding:3px 8px;border-radius:20px;background:var(--surface2);border:1px solid var(--border);color:var(--text2);flex-shrink:0;text-align:center;line-height:1.5;}
+.cat-pill.Feria{border-color:rgba(232,197,71,.3);color:#e8c547;background:rgba(232,197,71,.08);}
+.cat-pill.Otlet{border-color:rgba(91,141,238,.3);color:#5b8dee;background:rgba(91,141,238,.08);}
+.cat-pill.Linea{border-color:rgba(76,175,125,.3);color:#4caf7d;background:rgba(76,175,125,.08);}
+
+/* STATS */
+.stats-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:16px;}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px;text-align:center;}
+.stat-num{font-family:'IBM Plex Mono',monospace;font-size:24px;font-weight:600;color:var(--accent);}
+.stat-lbl{font-size:10px;color:var(--text2);margin-top:3px;}
+.section-title{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text2);letter-spacing:2px;text-transform:uppercase;margin:16px 0 8px;}
+
+/* ACTIVITY */
+.log-item{padding:10px 0;border-bottom:1px solid var(--border);font-size:12px;}
+.log-item:last-child{border-bottom:none;}
+
+/* EXPORT */
+.btn-export{width:100%;background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:12px;font-size:14px;cursor:pointer;margin-bottom:10px;transition:border-color .2s,color .2s;text-align:left;}
+.btn-export:hover{border-color:var(--accent);color:var(--accent);}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.85);backdrop-filter:blur(4px);z-index:200;display:flex;align-items:flex-end;justify-content:center;}
+.modal{background:var(--surface);border:1px solid var(--border);border-bottom:none;border-radius:16px 16px 0 0;width:100%;max-width:600px;padding:24px 20px 36px;max-height:92vh;overflow-y:auto;}
+.modal-title{font-family:'Playfair Display',serif;font-size:20px;color:var(--accent);margin-bottom:4px;}
+.modal-sub{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text2);margin-bottom:18px;}
+.qty-controls{display:flex;align-items:center;gap:12px;justify-content:center;margin:14px 0;}
+.qty-btn{width:40px;height:40px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:22px;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.qty-display{font-family:'IBM Plex Mono',monospace;font-size:32px;color:var(--accent);min-width:60px;text-align:center;}
+.detail-field{background:var(--surface2);border-radius:8px;padding:10px 14px;margin-bottom:6px;font-size:13px;color:var(--text2);}
+.detail-field span{color:var(--text);font-weight:500;}
+.btn-cancel{width:100%;background:transparent;color:var(--text2);border:1px solid var(--border);border-radius:8px;padding:12px;font-size:14px;cursor:pointer;margin-top:8px;}
+.btn-danger{width:100%;background:transparent;color:var(--red);border:1px solid rgba(224,92,92,.3);border-radius:8px;padding:10px;font-size:13px;cursor:pointer;margin-top:6px;}
+.custom-cat-item{display:flex;align-items:center;justify-content:space-between;background:var(--surface2);border-radius:6px;padding:8px 12px;font-size:13px;margin-bottom:6px;}
+.empty-state{text-align:center;padding:40px 20px;color:var(--text3);font-size:14px;}
+.code-area{width:100%;height:130px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px;color:var(--text2);font-family:'IBM Plex Mono',monospace;font-size:10px;resize:none;outline:none;line-height:1.5;}
+</style>
+</head>
+<body>
+
+<!-- SETUP SCREEN -->
+<div id="setupScreen">
+  <div class="setup-card">
+    <div class="setup-logo">📚 Inventario BookFail</div>
+    <div class="setup-sub">CONFIGURACIÓN</div>
+
+    <div id="stepsPanel">
+      <div class="step"><div class="step-n">1</div><div class="step-t">Ve a <a href="https://sheets.new" target="_blank">sheets.new</a> → crea una hoja llamada <strong>Inventario BookFail</strong></div></div>
+      <div class="step"><div class="step-n">2</div><div class="step-t"><strong>Extensiones → Apps Script</strong> → borra todo → pega el código de abajo → Guardar (Ctrl+S)</div></div>
+      <div class="step"><div class="step-n">3</div><div class="step-t"><strong>Implementar → Nueva implementación</strong> → Tipo: Aplicación web → Ejecutar como: Yo → Acceso: <strong>Cualquier persona</strong> → Implementar → Autorizar → copiar URL</div></div>
+      <div class="step"><div class="step-n">4</div><div class="step-t">Pega la URL abajo, elige usuario y contraseña → Conectar</div></div>
+      <hr>
+      <label class="lbl">📋 Código para Apps Script</label>
+      <textarea class="code-area" id="scriptCode" readonly></textarea>
+      <button class="btn-primary" style="background:var(--surface2);color:var(--text);border:1px solid var(--border);margin-bottom:20px;margin-top:8px;" onclick="copyCode()">📋 Copiar código</button>
+      <hr>
+    </div>
+
+    <label class="lbl">URL del Apps Script</label>
+    <input class="inp" id="su_url" placeholder="https://script.google.com/macros/s/..." />
+    <div class="grid2">
+      <div><label class="lbl">Usuario</label><input class="inp" id="su_user" placeholder="Tu nombre" style="margin-bottom:0" /></div>
+      <div><label class="lbl">Contraseña</label><input class="inp" id="su_pass" type="password" placeholder="••••••••" style="margin-bottom:0" onkeydown="if(event.key==='Enter')doLogin()" /></div>
+    </div>
+    <button class="btn-primary" id="loginBtn" style="margin-top:14px" onclick="doLogin()">Conectar e ingresar →</button>
+    <div id="loginError" style="color:var(--red);font-size:12px;text-align:center;margin-top:10px;display:none;"></div>
+    <div style="color:var(--text3);font-size:11px;text-align:center;margin-top:12px;line-height:1.5;">Tus datos viven en tu Google Drive. El primero en registrarse es admin ★</div>
+  </div>
+</div>
+
+<!-- APP SCREEN -->
+<div id="appScreen">
+  <div class="header">
+    <div class="header-title">📚 BookFail</div>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <div class="sync-dot" id="syncDot"></div>
+      <div class="user-badge" id="userBadge">—</div>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="info-bar">
+      <span id="infoBar">Cargando...</span>
+      <span style="cursor:pointer;color:var(--red);font-size:11px;" onclick="doLogout()">Cerrar sesión</span>
+    </div>
+
+    <div class="feedback" id="feedback"></div>
+
+    <div class="scan-box">
+      <div class="scan-lbl">📷 Escanear / Ingresar ISBN</div>
+      <div class="isbn-row">
+        <input class="isbn-inp" id="isbnInput" placeholder="Escribe o escanea ISBN..." inputmode="numeric" autocomplete="off" />
+        <button class="btn-scan" onclick="processISBN()">Registrar</button>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('inventory',this)">Inventario</button>
+      <button class="tab" onclick="switchTab('stats',this)">Stats</button>
+      <button class="tab" onclick="switchTab('activity',this)">Actividad</button>
+      <button class="tab" onclick="switchTab('export',this)">Exportar</button>
+    </div>
+
+    <!-- INVENTORY -->
+    <div id="tab-inventory">
+      <input class="search-inp" id="searchInput" placeholder="Buscar título, ISBN, autor..." oninput="renderList()" />
+      <div class="filter-row">
+        <div class="chip active all" onclick="setFilter('all',this)">Todos</div>
+        <div class="chip" onclick="setFilter('Feria',this)">Feria</div>
+        <div class="chip" onclick="setFilter('Otlet',this)">Otlet</div>
+        <div class="chip" onclick="setFilter('Linea',this)">Línea</div>
+      </div>
+      <div id="bookList"><div class="empty-state"><div style="font-size:36px;margin-bottom:10px;">⏳</div>Cargando inventario...</div></div>
+    </div>
+
+    <!-- STATS -->
+    <div id="tab-stats" style="display:none">
+      <div class="stats-grid" id="statsGrid"></div>
+      <div class="section-title">Por categoría maestra</div>
+      <div id="masterStats"></div>
+      <div class="section-title">Por subcategoría (top 20)</div>
+      <div id="subStats"></div>
+    </div>
+
+    <!-- ACTIVITY -->
+    <div id="tab-activity" style="display:none">
+      <div class="section-title">Últimas acciones</div>
+      <div id="activityLog"><div class="empty-state">Sin actividad aún.</div></div>
+    </div>
+
+    <!-- EXPORT -->
+    <div id="tab-export" style="display:none">
+      <div style="color:var(--text2);font-size:13px;margin-bottom:16px;line-height:1.6;">Formato exportado: ISBN / Autor / Categoría / Subcategoría / Cantidad</div>
+      <button class="btn-export" onclick="exportCSV()">⬇ Descargar CSV para Excel</button>
+      <button class="btn-export" onclick="exportJSON()">⬇ Descargar JSON (respaldo)</button>
+      <button class="btn-export" onclick="openModal('customCatModal')" style="color:var(--blue);border-color:rgba(91,141,238,.3);">✚ Gestionar subcategorías personalizadas</button>
+      <button class="btn-export" onclick="loadAll()" style="color:var(--green);border-color:rgba(76,175,125,.3);">⟳ Recargar desde Sheets</button>
+    </div>
+  </div>
+</div>
+
+<!-- NEW BOOK MODAL -->
+<div class="modal-overlay" id="newBookModal" style="display:none" onclick="if(event.target===this)closeModal('newBookModal')">
+  <div class="modal">
+    <div class="modal-title">Libro nuevo</div>
+    <div class="modal-sub" id="nb_isbn">ISBN: —</div>
+    <label class="lbl">Título *</label>
+    <input class="inp" id="nb_title" placeholder="Título del libro" />
+    <label class="lbl">Autor</label>
+    <input class="inp" id="nb_author" placeholder="Nombre del autor" />
+    <div class="grid2">
+      <div><label class="lbl">Categoría *</label>
+        <select class="sel" id="nb_master" onchange="updateSubcats()">
+          <option value="">Seleccionar...</option>
+          <option>Feria</option><option>Otlet</option><option>Linea</option>
+        </select>
+      </div>
+      <div><label class="lbl">Subcategoría</label>
+        <select class="sel" id="nb_subcat"><option value="">Sin subcategoría</option></select>
+      </div>
+      <div><label class="lbl">Cantidad</label><input class="inp" id="nb_qty" value="1" inputmode="numeric" style="margin-bottom:0"/></div>
+      <div><label class="lbl">Año</label><input class="inp" id="nb_year" placeholder="2020" style="margin-bottom:0"/></div>
+    </div>
+    <div style="margin-top:10px">
+      <label class="lbl">Precio</label><input class="inp" id="nb_price" placeholder="0" inputmode="decimal"/>
+      <label class="lbl">Notas</label><input class="inp" id="nb_notes" placeholder="Observaciones opcionales"/>
+    </div>
+    <button class="btn-primary" onclick="saveNewBook()">Guardar libro</button>
+    <button class="btn-cancel" onclick="closeModal('newBookModal')">Cancelar</button>
+  </div>
+</div>
+
+<!-- DETAIL MODAL -->
+<div class="modal-overlay" id="detailModal" style="display:none" onclick="if(event.target===this)closeModal('detailModal')">
+  <div class="modal">
+    <div class="modal-title" id="d_title">—</div>
+    <div class="modal-sub" id="d_isbn">ISBN: —</div>
+    <div class="qty-controls">
+      <button class="qty-btn" onclick="adjustQty(-1)">−</button>
+      <div class="qty-display" id="d_qty">0</div>
+      <button class="qty-btn" onclick="adjustQty(1)">+</button>
+    </div>
+    <div style="text-align:center;font-size:11px;color:var(--text3);margin-bottom:14px;">ejemplares en inventario</div>
+    <div id="d_fields"></div>
+    <button class="btn-primary" onclick="saveDetail()">Guardar cambios</button>
+    <button class="btn-cancel" onclick="closeModal('detailModal')">Cerrar</button>
+    <button class="btn-danger" onclick="deleteBook()">Eliminar este libro</button>
+  </div>
+</div>
+
+<!-- CUSTOM CATS MODAL -->
+<div class="modal-overlay" id="customCatModal" style="display:none" onclick="if(event.target===this)closeModal('customCatModal')">
+  <div class="modal">
+    <div class="modal-title">Subcategorías personalizadas</div>
+    <div class="modal-sub">Se guardan en tu Google Sheets para todos los usuarios</div>
+    <div id="customCatList" style="max-height:200px;overflow-y:auto;margin-bottom:12px;"></div>
+    <div class="grid2" style="margin-bottom:8px;">
+      <input class="inp" id="newCatName" placeholder="Nueva subcategoría" style="margin-bottom:0"/>
+      <select class="sel" id="newCatMaster" style="margin-bottom:0">
+        <option value="Todas">Todas</option>
+        <option>Feria</option><option>Otlet</option><option>Linea</option>
+      </select>
+    </div>
+    <button class="btn-primary" onclick="addCustomCat()">Agregar</button>
+    <button class="btn-cancel" onclick="closeModal('customCatModal')">Cerrar</button>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════
+// APPS SCRIPT CODE
+// ════════════════════════════════════
+const SCRIPT_CODE = `// ═══ Inventario BookFail ═══
+const SHEET_NAME = 'Inventario';
+const LOG_SHEET = 'Actividad';
+const USERS_SHEET = 'Usuarios';
+const CATS_SHEET = 'Categorias';
+
+function doGet(e) {
+  try {
+    const payload = e.parameter.payload;
+    if (!payload) return respond({ok:false,error:'No payload'});
+    return handleRequest(JSON.parse(decodeURIComponent(payload)));
+  } catch(err) { return respond({ok:false,error:err.toString()}); }
+}
+
+function doPost(e) {
+  try {
+    return handleRequest(JSON.parse(e.postData.contents));
+  } catch(err) { return respond({ok:false,error:err.toString()}); }
+}
+
+function handleRequest(data) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (data.action==='login') return respond(handleLogin(ss,data));
+  if (data.action==='getAll') return respond(handleGetAll(ss));
+  if (data.action==='upsert') return respond(handleUpsert(ss,data));
+  if (data.action==='delete') return respond(handleDelete(ss,data));
+  if (data.action==='addCat') return respond(handleAddCat(ss,data));
+  if (data.action==='getCats') return respond(handleGetCats(ss));
+  return respond({ok:false,error:'Unknown action'});
+}
+
+function respond(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function getOrCreate(ss,name,headers) {
+  let sh=ss.getSheetByName(name);
+  if(!sh){sh=ss.insertSheet(name);if(headers)sh.appendRow(headers);}
+  return sh;
+}
+
+function handleLogin(ss,data) {
+  const sh=getOrCreate(ss,USERS_SHEET,['usuario','password','rol','fecha']);
+  const rows=sh.getDataRange().getValues();
+  for(let i=1;i<rows.length;i++){
+    if(rows[i][0]===data.username&&rows[i][1]===data.password)
+      return {ok:true,role:rows[i][2]||'user'};
+  }
+  const role=rows.length<=1?'admin':'user';
+  sh.appendRow([data.username,data.password,role,new Date().toISOString()]);
+  return {ok:true,role,newUser:true};
+}
+
+function handleGetAll(ss) {
+  const invSh=getOrCreate(ss,SHEET_NAME,['isbn','titulo','autor','anio','categoria','subcategoria','cantidad','precio','notas','addedBy','dateAdded','lastScan']);
+  const logSh=getOrCreate(ss,LOG_SHEET,['fecha','usuario','accion','isbn','titulo','detalle']);
+  const inv=invSh.getDataRange().getValues();
+  const log=logSh.getDataRange().getValues();
+  const books={};
+  for(let i=1;i<inv.length;i++){
+    const r=inv[i];if(!r[0])continue;
+    books[r[0]]={isbn:r[0],title:r[1],author:r[2],year:r[3],category:r[4],subcat:r[5],qty:Number(r[6]),price:r[7],notes:r[8],addedBy:r[9],dateAdded:r[10],lastScan:r[11]};
+  }
+  const logs=[];
+  for(let i=Math.max(1,log.length-50);i<log.length;i++){
+    const r=log[i];logs.push({date:r[0],user:r[1],action:r[2],isbn:r[3],title:r[4],detail:r[5]});
+  }
+  return {ok:true,books,logs};
+}
+
+function handleUpsert(ss,data) {
+  const sh=getOrCreate(ss,SHEET_NAME,['isbn','titulo','autor','anio','categoria','subcategoria','cantidad','precio','notas','addedBy','dateAdded','lastScan']);
+  const b=data.book;const rows=sh.getDataRange().getValues();
+  for(let i=1;i<rows.length;i++){
+    if(rows[i][0]===b.isbn){
+      sh.getRange(i+1,1,1,12).setValues([[b.isbn,b.title,b.author,b.year,b.category,b.subcat,b.qty,b.price,b.notes,b.addedBy,b.dateAdded,new Date().toISOString()]]);
+      logAction(ss,data.user,data.isNew?'NUEVO':'ACTUALIZADO',b.isbn,b.title,'qty:'+b.qty);
+      return {ok:true};
+    }
+  }
+  sh.appendRow([b.isbn,b.title,b.author,b.year,b.category,b.subcat,b.qty,b.price,b.notes,b.addedBy||data.user,new Date().toISOString(),new Date().toISOString()]);
+  logAction(ss,data.user,'NUEVO',b.isbn,b.title,'qty:'+b.qty);
+  return {ok:true};
+}
+
+function handleDelete(ss,data) {
+  const sh=getOrCreate(ss,SHEET_NAME,[]);const rows=sh.getDataRange().getValues();
+  for(let i=1;i<rows.length;i++){if(rows[i][0]===data.isbn){sh.deleteRow(i+1);break;}}
+  logAction(ss,data.user,'ELIMINADO',data.isbn,data.title,'');
+  return {ok:true};
+}
+
+function handleAddCat(ss,data) {
+  const sh=getOrCreate(ss,CATS_SHEET,['nombre','cat','fecha','por']);
+  sh.appendRow([data.name,data.master,new Date().toISOString(),data.user]);
+  return {ok:true};
+}
+
+function handleGetCats(ss) {
+  const sh=getOrCreate(ss,CATS_SHEET,['nombre','cat','fecha','por']);
+  const rows=sh.getDataRange().getValues();const cats=[];
+  for(let i=1;i<rows.length;i++){if(rows[i][0])cats.push({name:rows[i][0],master:rows[i][1]});}
+  return {ok:true,cats};
+}
+
+function logAction(ss,user,action,isbn,title,detail) {
+  const sh=getOrCreate(ss,LOG_SHEET,['fecha','usuario','accion','isbn','titulo','detalle']);
+  sh.appendRow([new Date().toISOString(),user,action,isbn,title,detail]);
+}`;
+
+// ════════════════════════════════════
+// SUBCATEGORIES
+// ════════════════════════════════════
+const DEFAULT_SUBCATS = [
+  'Autoayuda','Biografía','Ciencia ficción','Cine','Clásicos','Cocina',
+  'Divulgación científica','Embarazo y crianza','Ensayos','Esoterismo',
+  'Espiritualidad','Fantasía','Filosofía','Fotografía','Historia',
+  'Historia de Chile','Historia del Mundial','Infantil','Juvenil',
+  'Literatura asiática','Literatura europea','Literatura nacional',
+  'Literatura norteamericana','Literatura sudamericana','Medicina',
+  'Música','Novela gráfica','Novela histórica','Novela negra','Poesía',
+  'Política mundial','Política nacional','Psicología','Romance','Terror',
+  'Thriller','Vida sana y terapias complementarias','Estudios culturales'
+];
+
+// ════════════════════════════════════
+// STATE
+// ════════════════════════════════════
+const CFG_KEY = 'bookfail_cfg_v4';
+let cfg = { scriptUrl:'', username:'', role:'' };
+let inventory = {};
+let activityLogs = [];
+let customCats = [];
+let currentFilter = 'all';
+let currentISBN = null;
+let detailISBN = null;
+let syncTimer = null;
+
+// ════════════════════════════════════
+// INIT
+// ════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('scriptCode').value = SCRIPT_CODE;
+  const saved = JSON.parse(localStorage.getItem(CFG_KEY) || '{}');
+  if (saved.scriptUrl) document.getElementById('su_url').value = saved.scriptUrl;
+  if (saved.scriptUrl && saved.username) {
+    cfg = saved;
+    showApp();
+  }
+  document.getElementById('isbnInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') processISBN();
+  });
+});
+
+function copyCode() {
+  const ta = document.getElementById('scriptCode');
+  ta.select();
+  document.execCommand('copy');
+  showFeedback('¡Código copiado!', 'success');
+}
+
+// ════════════════════════════════════
+// API
+// ════════════════════════════════════
+async function api(body) {
+  setSyncState('syncing');
+  const url = cfg.scriptUrl + (cfg.scriptUrl.includes('?') ? '&' : '?') + 'payload=' + encodeURIComponent(JSON.stringify(body));
+  try {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const data = await r.json();
+    setSyncState('ok');
+    return data;
+  } catch(e) {
+    setSyncState('error');
+    throw e;
+  }
+}
+
+// ════════════════════════════════════
+// AUTH
+// ════════════════════════════════════
+async function doLogin() {
+  const url = document.getElementById('su_url').value.trim();
+  const user = document.getElementById('su_user').value.trim();
+  const pass = document.getElementById('su_pass').value.trim();
+  const errEl = document.getElementById('loginError');
+  const btn = document.getElementById('loginBtn');
+
+  if (!url || !user || !pass) { showSetupError('Completa todos los campos.'); return; }
+  errEl.style.display = 'none';
+  btn.disabled = true;
+  btn.textContent = 'Conectando...';
+
+  try {
+    cfg.scriptUrl = url;
+    const res = await api({ action:'login', username:user, password:pass });
+    if (!res.ok) throw new Error(res.error || 'Error');
+    cfg = { scriptUrl:url, username:user, role:res.role };
+    localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
+    showApp();
+  } catch(e) {
+    showSetupError('No se pudo conectar. Verifica la URL y que el script esté implementado correctamente.');
+    cfg.scriptUrl = '';
+  }
+  btn.disabled = false;
+  btn.textContent = 'Conectar e ingresar →';
+}
+
+function showSetupError(msg) {
+  const el = document.getElementById('loginError');
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+
+function showApp() {
+  document.getElementById('setupScreen').style.display = 'none';
+  document.getElementById('appScreen').style.display = 'block';
+  document.getElementById('userBadge').textContent = cfg.username + (cfg.role === 'admin' ? ' ★' : '');
+  loadAll();
+  syncTimer = setInterval(loadAll, 30000);
+  setTimeout(() => document.getElementById('isbnInput').focus(), 300);
+}
+
+function doLogout() {
+  clearInterval(syncTimer);
+  localStorage.removeItem(CFG_KEY);
+  location.reload();
+}
+
+// ════════════════════════════════════
+// LOAD DATA
+// ════════════════════════════════════
+async function loadAll() {
+  try {
+    const [allData, catsData] = await Promise.all([
+      api({ action:'getAll' }),
+      api({ action:'getCats' })
+    ]);
+    if (allData.ok) {
+      inventory = allData.books || {};
+      activityLogs = (allData.logs || []).reverse();
+    }
+    if (catsData.ok) customCats = catsData.cats || [];
+    updateInfoBar();
+    renderList();
+    renderActivity();
+  } catch(e) {
+    showFeedback('Error de conexión con Google Sheets', 'error');
+  }
+}
+
+// ════════════════════════════════════
+// ISBN PROCESSING
+// ════════════════════════════════════
+async function processISBN() {
+  const raw = document.getElementById('isbnInput').value.trim().replace(/[-\s]/g,'');
+  if (!raw) return;
+  document.getElementById('isbnInput').value = '';
+
+  if (inventory[raw]) {
+    inventory[raw].qty += 1;
+    showFeedback(`+1 → "${inventory[raw].title}" (total: ${inventory[raw].qty})`, 'success');
+    await saveBook(inventory[raw], false);
+  } else {
+    currentISBN = raw;
+    document.getElementById('nb_isbn').textContent = 'ISBN: ' + raw;
+    clearNewBookForm();
+    openModal('newBookModal');
+    setTimeout(() => document.getElementById('nb_title').focus(), 100);
+  }
+}
+
+// ════════════════════════════════════
+// SAVE BOOK
+// ════════════════════════════════════
+async function saveBook(book, isNew) {
+  try {
+    const res = await api({ action:'upsert', book, user:cfg.username, isNew });
+    if (!res.ok) throw new Error(res.error);
+    inventory[book.isbn] = book;
+    updateInfoBar();
+    renderList();
+  } catch(e) {
+    showFeedback('Error al guardar: ' + e.message, 'error');
+  }
+}
+
+async function saveNewBook() {
+  const title = document.getElementById('nb_title').value.trim();
+  if (!title) { showFeedback('El título es obligatorio', 'error'); return; }
+  const master = document.getElementById('nb_master').value;
+  if (!master) { showFeedback('Selecciona la categoría maestra', 'error'); return; }
+
+  const book = {
+    isbn: currentISBN, title, author: document.getElementById('nb_author').value.trim(),
+    year: document.getElementById('nb_year').value.trim(), category: master,
+    subcat: document.getElementById('nb_subcat').value,
+    qty: parseInt(document.getElementById('nb_qty').value) || 1,
+    price: document.getElementById('nb_price').value.trim(),
+    notes: document.getElementById('nb_notes').value.trim(),
+    addedBy: cfg.username, dateAdded: new Date().toISOString(), lastScan: new Date().toISOString()
+  };
+
+  closeModal('newBookModal');
+  showFeedback(`Guardando "${title}"...`, 'new');
+  await saveBook(book, true);
+  showFeedback(`✓ "${title}" agregado`, 'success');
+}
+
+// ════════════════════════════════════
+// DETAIL
+// ════════════════════════════════════
+function openDetail(isbn) {
+  const b = inventory[isbn];
+  if (!b) return;
+  detailISBN = isbn;
+  document.getElementById('d_title').textContent = b.title;
+  document.getElementById('d_isbn').textContent = 'ISBN: ' + isbn;
+  document.getElementById('d_qty').textContent = b.qty;
+
+  const fields = [
+    ['Autor', b.author], ['Categoría', (b.category||'') + (b.subcat ? ' › '+b.subcat : '')],
+    ['Procesado por', b.addedBy], ['Precio', b.price ? '$'+b.price : null], ['Notas', b.notes],
+    ['Ingresado', b.dateAdded ? new Date(b.dateAdded).toLocaleDateString('es-CL') : null]
+  ].filter(([,v]) => v);
+
+  document.getElementById('d_fields').innerHTML = fields.map(([k,v]) =>
+    `<div class="detail-field">${k}: <span>${v}</span></div>`
+  ).join('');
+
+  openModal('detailModal');
+}
+
+function adjustQty(delta) {
+  const el = document.getElementById('d_qty');
+  el.textContent = Math.max(0, parseInt(el.textContent) + delta);
+}
+
+async function saveDetail() {
+  if (!detailISBN) return;
+  inventory[detailISBN].qty = parseInt(document.getElementById('d_qty').textContent);
+  closeModal('detailModal');
+  await saveBook(inventory[detailISBN], false);
+  showFeedback('✓ Cantidad actualizada', 'success');
+}
+
+async function deleteBook() {
+  if (!detailISBN || !confirm(`¿Eliminar "${inventory[detailISBN]?.title}"?`)) return;
+  try {
+    await api({ action:'delete', isbn:detailISBN, title:inventory[detailISBN]?.title, user:cfg.username });
+    delete inventory[detailISBN];
+    updateInfoBar();
+    renderList();
+    closeModal('detailModal');
+  } catch(e) { showFeedback('Error al eliminar', 'error'); }
+}
+
+// ════════════════════════════════════
+// CATEGORIES
+// ════════════════════════════════════
+function updateSubcats() {
+  const sel = document.getElementById('nb_subcat');
+  const all = [...new Set([...DEFAULT_SUBCATS, ...customCats.map(c=>c.name)])].sort((a,b)=>a.localeCompare(b,'es'));
+  sel.innerHTML = '<option value="">Sin subcategoría</option>' + all.map(s=>`<option>${s}</option>`).join('');
+}
+
+async function addCustomCat() {
+  const name = document.getElementById('newCatName').value.trim();
+  const master = document.getElementById('newCatMaster').value;
+  if (!name) return;
+  try {
+    await api({ action:'addCat', name, master, user:cfg.username });
+    customCats.push({ name, master });
+    document.getElementById('newCatName').value = '';
+    renderCustomCatList();
+    showFeedback('Subcategoría agregada', 'success');
+  } catch(e) { showFeedback('Error', 'error'); }
+}
+
+function openModal(id) {
+  if (id === 'customCatModal') renderCustomCatList();
+  document.getElementById(id).style.display = 'flex';
+}
+
+function renderCustomCatList() {
+  const el = document.getElementById('customCatList');
+  if (!customCats.length) {
+    el.innerHTML = '<div style="color:var(--text3);font-size:13px;text-align:center;padding:10px;">Sin subcategorías personalizadas aún.</div>';
+    return;
+  }
+  el.innerHTML = customCats.map((c,i) =>
+    `<div class="custom-cat-item"><span>${c.name} <span style="color:var(--text3);font-size:11px;">(${c.master})</span></span></div>`
+  ).join('');
+}
+
+// ════════════════════════════════════
+// RENDER LIST
+// ════════════════════════════════════
+function setFilter(f, el) {
+  currentFilter = f;
+  document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  renderList();
+}
+
+function renderList() {
+  const q = (document.getElementById('searchInput')?.value || '').toLowerCase();
+  const books = Object.values(inventory).filter(b => {
+    const mf = currentFilter === 'all' || b.category === currentFilter;
+    const ms = !q || (b.title||'').toLowerCase().includes(q) || (b.isbn||'').includes(q) ||
+      (b.author||'').toLowerCase().includes(q) || (b.subcat||'').toLowerCase().includes(q);
+    return mf && ms;
+  }).sort((a,b) => (a.title||'').localeCompare(b.title||'','es'));
+
+  const el = document.getElementById('bookList');
+  if (!books.length) {
+    el.innerHTML = `<div class="empty-state"><div style="font-size:36px;margin-bottom:10px">📖</div>${q?'Sin resultados para "'+q+'"':'Sin libros aún. Ingresa el primer ISBN arriba.'}</div>`;
+    return;
+  }
+  el.innerHTML = books.map(b => `
+    <div class="book-card" onclick="openDetail('${b.isbn}')">
+      <div class="book-qty">${b.qty}</div>
+      <div class="book-info">
+        <div class="book-title">${b.title}</div>
+        <div class="book-meta">${b.isbn}${b.author?' · '+b.author:''}</div>
+      </div>
+      ${b.category ? `<div class="cat-pill ${b.category}">${b.category}${b.subcat?'<br><span style="font-size:9px;opacity:.7">'+b.subcat+'</span>':''}</div>` : ''}
+    </div>`).join('');
+}
+
+function updateInfoBar() {
+  const t = Object.keys(inventory).length;
+  const c = Object.values(inventory).reduce((s,b)=>s+(b.qty||0),0);
+  document.getElementById('infoBar').textContent = `${t} títulos · ${c} ejemplares`;
+}
+
+// ════════════════════════════════════
+// STATS
+// ════════════════════════════════════
+function renderStats() {
+  const books = Object.values(inventory);
+  const totalT = books.length;
+  const totalC = books.reduce((s,b)=>s+(b.qty||0),0);
+  const subcats = {};
+  const masters = {Feria:{t:0,c:0},Otlet:{t:0,c:0},Linea:{t:0,c:0}};
+  books.forEach(b => {
+    if (masters[b.category]) { masters[b.category].t++; masters[b.category].c+=(b.qty||0); }
+    if (b.subcat) subcats[b.subcat] = (subcats[b.subcat]||0)+1;
+  });
+
+  document.getElementById('statsGrid').innerHTML = [
+    ['Títulos',totalT],['Ejemplares',totalC],['Subcats',Object.keys(subcats).length]
+  ].map(([l,v]) => `<div class="stat-card"><div class="stat-num">${v}</div><div class="stat-lbl">${l}</div></div>`).join('');
+
+  const masterColors = {Feria:'#e8c547',Otlet:'#5b8dee',Linea:'#4caf7d'};
+  document.getElementById('masterStats').innerHTML = ['Feria','Otlet','Linea'].map(m =>
+    `<div class="book-card" style="cursor:default">
+      <div class="book-qty" style="color:${masterColors[m]}">${masters[m].t}</div>
+      <div class="book-info"><div class="book-title">${m}</div><div class="book-meta">${masters[m].c} ejemplares</div></div>
+    </div>`).join('');
+
+  document.getElementById('subStats').innerHTML = Object.entries(subcats).sort((a,b)=>b[1]-a[1]).slice(0,20)
+    .map(([s,n]) => `<div class="book-card" style="cursor:default"><div class="book-qty">${n}</div><div class="book-info"><div class="book-title">${s}</div><div class="book-meta">títulos</div></div></div>`)
+    .join('') || '<div class="empty-state">Sin datos aún</div>';
+}
+
+// ════════════════════════════════════
+// ACTIVITY
+// ════════════════════════════════════
+function renderActivity() {
+  const el = document.getElementById('activityLog');
+  if (!activityLogs.length) { el.innerHTML = '<div class="empty-state">Sin actividad aún.</div>'; return; }
+  el.innerHTML = activityLogs.slice(0,50).map(l => {
+    const d = l.date ? new Date(l.date) : null;
+    return `<div class="log-item">
+      <span style="color:var(--accent);font-weight:600">${l.user||'?'}</span>
+      <span style="color:var(--text2)"> ${l.action} </span>
+      <span>${l.title||l.isbn||''}</span>
+      ${l.detail?`<span style="color:var(--text3)"> (${l.detail})</span>`:''}
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3);margin-top:2px">${d?d.toLocaleString('es-CL'):''}</div>
+    </div>`;
+  }).join('');
+}
+
+// ════════════════════════════════════
+// TABS
+// ════════════════════════════════════
+function switchTab(tab, btn) {
+  ['inventory','stats','activity','export'].forEach(t =>
+    document.getElementById('tab-'+t).style.display = t===tab?'block':'none'
+  );
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  if (tab==='stats') renderStats();
+  if (tab==='activity') renderActivity();
+}
+
+// ════════════════════════════════════
+// EXPORT
+// ════════════════════════════════════
+function exportCSV() {
+  const books = Object.values(inventory);
+  if (!books.length) { alert('No hay datos para exportar'); return; }
+  const header = ['ISBN','Autor','Categoría','Subcategoría','Cantidad'];
+  const rows = books.map(b => [b.isbn,b.author,b.category,b.subcat,b.qty].map(v=>`"${(v||'').toString().replace(/"/g,'""')}"`));
+  const csv = [header.join(','),...rows.map(r=>r.join(','))].join('\n');
+  dl('\uFEFF'+csv, 'inventario_bookfail.csv', 'text/csv');
+}
+
+function exportJSON() {
+  if (!Object.keys(inventory).length) { alert('No hay datos'); return; }
+  dl(JSON.stringify(inventory,null,2), 'inventario_bookfail.json', 'application/json');
+}
+
+function dl(content, filename, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([content],{type}));
+  a.download = filename; a.click();
+}
+
+// ════════════════════════════════════
+// HELPERS
+// ════════════════════════════════════
+function showFeedback(msg, type='success') {
+  const el = document.getElementById('feedback');
+  el.textContent = msg;
+  el.className = 'feedback show ' + type;
+  clearTimeout(el._t);
+  el._t = setTimeout(() => { el.className = 'feedback'; }, 3500);
+}
+
+function setSyncState(state) {
+  const dot = document.getElementById('syncDot');
+  dot.className = 'sync-dot ' + state;
+}
+
+function closeModal(id) {
+  document.getElementById(id).style.display = 'none';
+}
+
+function clearNewBookForm() {
+  ['nb_title','nb_author','nb_year','nb_price','nb_notes'].forEach(id => document.getElementById(id).value='');
+  document.getElementById('nb_qty').value = '1';
+  document.getElementById('nb_master').value = '';
+  document.getElementById('nb_subcat').innerHTML = '<option value="">Sin subcategoría</option>';
+}
+</script>
+</body>
+</html>
